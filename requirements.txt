@@ -1,0 +1,25 @@
+# 语音输入工具 - Python 依赖
+# 安装： py -3.12 -m pip install -r requirements.txt
+# 国内加速： 加 -i https://pypi.tuna.tsinghua.edu.cn/simple
+#
+# 运行环境要求 Python 3.12（脚本会检查版本，不是 3.12 会自动用 py -3.12 重启自己）
+
+# 离线语音识别推理引擎
+sherpa-onnx>=1.10.0
+
+# 麦克风采集
+sounddevice>=0.4.6
+numpy>=1.24
+
+# 剪贴板上屏
+pyperclip>=1.8.2
+
+# 全局热键监听与模拟按键
+pynput>=1.7.6
+
+# 热词模糊匹配用的拼音转换
+pypinyin>=0.49.1
+
+# 托盘图标
+pystray>=0.19.4
+Pillow>=9.5.0
