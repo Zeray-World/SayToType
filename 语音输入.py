@@ -575,6 +575,15 @@ class VoiceInputApp:
         self.key_down = False
         self.frames = []
         self.audio_stream = None
+        # 音频流健康度：定位「热键响了却一个字都没出」用的
+        self.audio_last_frame = 0.0
+        self.audio_frame_count = 0
+        self.audio_status = ""
+        self.audio_status_logged = False
+        self.audio_watchdog_busy = False
+        self.stream_opened_at = 0.0
+        self.rec_start = 0.0
+        self.shutting_down = False
         self.recognizer = None
         self.worker = None
         self.tray_icon = None
@@ -612,6 +621,7 @@ class VoiceInputApp:
         threading.Thread(target=self.load_model, daemon=True).start()
         self.start_hotkey()
         self.start_audio_stream()
+        self.start_audio_watchdog()
 
     # ---------------- 模型 ----------------
     def resolve_threads(self):
@@ -692,9 +702,21 @@ class VoiceInputApp:
 
     # ---------------- 音频输入 ----------------
     def start_audio_stream(self):
+        # 上一次的流先彻底关掉，避免句柄泄漏（自愈重开时会反复走这里）
+        self.close_audio_stream()
+
         def callback(indata, frames, time_info, status):
+            # status 非空代表溢出 / 设备掉线 / 静音，以前完全没管，
+            # 所以「跑久了突然哑掉」在日志里一点痕迹都没有
+            if status:
+                self.audio_status = str(status)
+                if not self.audio_status_logged:
+                    self.audio_status_logged = True
+                    log("音频流告警：%s" % status)
+            self.audio_last_frame = time.time()
             if not self.recording:
                 return
+            self.audio_frame_count += 1
             self.frames.append(indata.copy())
             # 流式模式下同时把音频丢进队列，由解码线程消费
             if self.stream_queue is not None:
@@ -709,10 +731,99 @@ class VoiceInputApp:
                 blocksize=1024, callback=callback,
             )
             self.audio_stream.start()
+            self.stream_opened_at = time.time()
+            self.audio_last_frame = time.time()
+            self.audio_frame_count = 0
+            self.audio_status = ""
+            self.audio_status_logged = False
             log("麦克风已打开：%s" % sd.query_devices(kind="input")["name"])
         except Exception as e:
+            self.audio_stream = None
             log("麦克风打开失败：%s" % e)
             messagebox.showerror(APP_NAME, "麦克风打不开：\n\n%s" % e)
+
+    def close_audio_stream(self):
+        st, self.audio_stream = self.audio_stream, None
+        if st is None:
+            return
+        try:
+            st.stop()
+        except Exception:
+            pass
+        try:
+            st.close()
+        except Exception:
+            pass
+
+    def audio_stream_alive(self):
+        """流是否还在跑：句柄还在 + PortAudio 认为它 active。"""
+        st = self.audio_stream
+        if st is None:
+            return False
+        try:
+            return bool(st.active)
+        except Exception:
+            return False
+
+    def ensure_audio_stream(self, force=False):
+        """
+        录音前确认音频流可用，不可用就当场重开，而不是录完才发现没数据。
+        force=True 用于看门狗：已经判定「没数据了」就强制重开，
+        因为僵尸流的句柄往往还自称 active，光看 active 是查不出来的。
+        """
+        if not force and self.audio_stream_alive():
+            return True
+        if force:
+            log("音频流长时间无数据，强制重开（状态：%s）"
+                % (self.audio_status or "PortAudio 未报错，属静默停摆"))
+        else:
+            log("音频流已失效，正在自动重开（上次失效原因：%s）"
+                % (self.audio_status or "未知，可能是设备被其他程序抢占或休眠"))
+        self.start_audio_stream()
+        if self.audio_stream_alive():
+            log("音频流重开成功")
+            return True
+        log("音频流重开失败，本次录音大概率没有声音")
+        return False
+
+    def audio_watchdog(self):
+        """
+        录音期间盯着回调有没有继续送数据。
+        摄像头麦 / 远程桌面麦克风被抢占后回调会静默停摆，这里主动重开一次。
+        """
+        if not self.recording:
+            return
+        if self.audio_watchdog_busy:
+            return
+        gap = time.time() - (self.audio_last_frame or 0)
+        # 流刚开的那一秒不判，等它进稳定状态
+        if time.time() - self.stream_opened_at < 1.5:
+            return
+        if gap <= 2.0:
+            return
+        self.audio_watchdog_busy = True
+        try:
+            log("录音中 %.1f 秒没有收到音频，尝试重开麦克风" % gap)
+            if self.ensure_audio_stream(force=True):
+                # 重开成功：把录音截止时间往后顺延，别让用户刚说的话被当成「太短」丢掉
+                self.rec_start = time.time() - min(gap, 2.0)
+                log("麦克风已恢复，继续录音")
+            else:
+                log("麦克风恢复失败，建议检查系统默认录音设备")
+        finally:
+            self.audio_watchdog_busy = False
+
+    def start_audio_watchdog(self):
+        """常驻看门狗：录音期间每 0.5 秒查一次音频回调是否还在送数据。"""
+        def loop():
+            while not self.shutting_down:
+                try:
+                    self.audio_watchdog()
+                except Exception as e:
+                    log("音频看门狗出错：%s" % e)
+                time.sleep(0.5)
+
+        threading.Thread(target=loop, daemon=True).start()
 
     def play_cue(self, which):
         if not self.cfg.get("sound_enabled", True):
@@ -725,11 +836,18 @@ class VoiceInputApp:
         if self.recording:
             return
         if self.loading or self.busy or not self.enabled:
+            # 这三条以前全是静默 return，用户完全不知道热键为什么不响应
+            log("热键已按下，但当前不能录音（loading=%s busy=%s enabled=%s）"
+                % (self.loading, self.busy, self.enabled))
             return
         self.frames = []
+        self.audio_frame_count = 0
+        self.rec_start = time.time()
         self.recording = True
         self.set_state("rec")
         self.play_cue("press")
+        log("开始录音（音频流%s）" % ("正常" if self.audio_stream_alive() else "异常，尝试重开"))
+        self.ensure_audio_stream()
 
         if self.cfg.get("output_mode", "whole") == "stream":
             self.begin_stream()
@@ -921,25 +1039,37 @@ class VoiceInputApp:
         self.recording = False
         self.play_cue("release")
 
+        duration = time.time() - (self.rec_start or time.time())
+
         if self.cfg.get("output_mode", "whole") == "stream":
             self.finish_stream()
             return
 
         if not self.frames:
+            # 这条以前是最要命的静默出口：热键正常响应、托盘正常变红，
+            # 但录音回调一个字节都没送进来，日志却什么都不写
+            log("录音结束，但没收到任何音频（录音时长 %.2f 秒，音频流%s，"
+                "设备状态：%s）。已尝试重开麦克风，请再按一次热键重试。"
+                % (duration,
+                   "仍在线" if self.audio_stream_alive() else "已失效",
+                   self.audio_status or "无告警"))
             self.set_state("idle")
+            self.ensure_audio_stream()
             return
 
         audio = np.concatenate(self.frames, axis=0).flatten()
         self.frames = []
-        duration = len(audio) / SAMPLE_RATE
-        if duration < float(self.cfg.get("min_audio_sec", 0.35)):
-            log("录音太短（%.2f 秒），忽略" % duration)
+        real_duration = len(audio) / SAMPLE_RATE
+        if real_duration < float(self.cfg.get("min_audio_sec", 0.35)):
+            log("录音太短（%.2f 秒，按热键 %.2f 秒，仅收到 %d 帧音频），忽略"
+                % (real_duration, duration, self.audio_frame_count))
             self.set_state("idle")
             return
 
         peak = float(np.max(np.abs(audio))) if audio.size else 0.0
         if peak < 0.006:
-            log("音量过低（峰值 %.4f），忽略" % peak)
+            log("音量过低（峰值 %.4f，需要在 %.2f 秒内达到 0.006），忽略"
+                % (peak, real_duration))
             self.set_state("idle")
             return
 
@@ -1209,8 +1339,9 @@ class VoiceInputApp:
 
     def quit_app(self):
         log("程序退出")
+        self.shutting_down = True
         for closer in (
-            lambda: (self.audio_stream.stop(), self.audio_stream.close()),
+            lambda: self.close_audio_stream(),
             lambda: self.hotkey_listener.stop(),
             lambda: self.tray_icon.stop(),
         ):

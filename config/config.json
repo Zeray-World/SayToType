@@ -1,4 +1,15 @@
 {
+  "hotkey": "f9",
+  "trigger_mode": "hold",
   "output_mode": "whole",
-  "threads": 2
+  "stream_interval_ms": 600,
+  "threads": 2,
+  "language": "auto",
+  "close_action": "tray",
+  "sound_enabled": true,
+  "restore_clipboard": true,
+  "paste_delay_ms": 150,
+  "min_audio_sec": 0.35,
+  "hotword_threshold": 0.84,
+  "hotword_enabled": true
 }
