@@ -583,6 +583,10 @@ class VoiceInputApp:
         self.audio_watchdog_busy = False
         self.stream_opened_at = 0.0
         self.rec_start = 0.0
+        # 开 / 关 / 查音频流必须串行，否则热键线程和看门狗线程会各开一条流
+        self.audio_lock = threading.RLock()
+        # 流代际号：每换一条流就 +1，旧流残留回调据此被丢弃
+        self.audio_gen = 0
         self.shutting_down = False
         self.recognizer = None
         self.worker = None
@@ -702,10 +706,27 @@ class VoiceInputApp:
 
     # ---------------- 音频输入 ----------------
     def start_audio_stream(self):
+        """
+        打开麦克风。全程持锁：热键线程和看门狗线程可能在同一瞬间
+        都判定「流坏了」而同时调用这里，不加锁就会把同一个设备打开两次，
+        两条流一起往 frames 里灌数据，音频被录成两倍时长。
+        """
+        with self.audio_lock:
+            return self._start_audio_stream_locked()
+
+    def _start_audio_stream_locked(self):
         # 上一次的流先彻底关掉，避免句柄泄漏（自愈重开时会反复走这里）
-        self.close_audio_stream()
+        self._close_audio_stream_locked()
+
+        # 代际号 +1：从这一刻起，旧流残留的回调一律丢弃
+        self.audio_gen += 1
+        gen = self.audio_gen
 
         def callback(indata, frames, time_info, status):
+            # 关键：被关掉的旧流回调仍会被 PortAudio 触发一会儿，
+            # 不挡住的话它会把数据混进 frames，导致音频重复 / 时长翻倍
+            if gen != self.audio_gen:
+                return
             # status 非空代表溢出 / 设备掉线 / 静音，以前完全没管，
             # 所以「跑久了突然哑掉」在日志里一点痕迹都没有
             if status:
@@ -733,17 +754,25 @@ class VoiceInputApp:
             self.audio_stream.start()
             self.stream_opened_at = time.time()
             self.audio_last_frame = time.time()
-            self.audio_frame_count = 0
             self.audio_status = ""
             self.audio_status_logged = False
-            log("麦克风已打开：%s" % sd.query_devices(kind="input")["name"])
+            log("麦克风已打开：%s（流#%d）"
+                % (sd.query_devices(kind="input")["name"], gen))
+            return True
         except Exception as e:
             self.audio_stream = None
             log("麦克风打开失败：%s" % e)
             messagebox.showerror(APP_NAME, "麦克风打不开：\n\n%s" % e)
+            return False
 
     def close_audio_stream(self):
+        with self.audio_lock:
+            self._close_audio_stream_locked()
+
+    def _close_audio_stream_locked(self):
         st, self.audio_stream = self.audio_stream, None
+        # 句柄已摘掉；代际号在 _start... 里递增，旧流的回调到那时才会被挡住。
+        # 关闭阶段不递增，避免一次开关就把代际号 +2，语义混乱。
         if st is None:
             return
         try:
@@ -757,7 +786,8 @@ class VoiceInputApp:
 
     def audio_stream_alive(self):
         """流是否还在跑：句柄还在 + PortAudio 认为它 active。"""
-        st = self.audio_stream
+        with self.audio_lock:
+            st = self.audio_stream
         if st is None:
             return False
         try:
@@ -770,21 +800,32 @@ class VoiceInputApp:
         录音前确认音频流可用，不可用就当场重开，而不是录完才发现没数据。
         force=True 用于看门狗：已经判定「没数据了」就强制重开，
         因为僵尸流的句柄往往还自称 active，光看 active 是查不出来的。
+        判断和重开必须在同一把锁里完成，否则两个线程会各开一条流。
         """
-        if not force and self.audio_stream_alive():
-            return True
-        if force:
-            log("音频流长时间无数据，强制重开（状态：%s）"
-                % (self.audio_status or "PortAudio 未报错，属静默停摆"))
-        else:
-            log("音频流已失效，正在自动重开（上次失效原因：%s）"
-                % (self.audio_status or "未知，可能是设备被其他程序抢占或休眠"))
-        self.start_audio_stream()
-        if self.audio_stream_alive():
-            log("音频流重开成功")
-            return True
-        log("音频流重开失败，本次录音大概率没有声音")
-        return False
+        with self.audio_lock:
+            if not force and self._stream_alive_locked():
+                return True
+            if force:
+                log("音频流长时间无数据，强制重开（状态：%s）"
+                    % (self.audio_status or "PortAudio 未报错，属静默停摆"))
+            else:
+                log("音频流已失效，正在自动重开（上次失效原因：%s）"
+                    % (self.audio_status or "未知，可能是设备被其他程序抢占或休眠"))
+            ok = self._start_audio_stream_locked()
+            if ok and self._stream_alive_locked():
+                log("音频流重开成功")
+                return True
+            log("音频流重开失败，本次录音大概率没有声音")
+            return False
+
+    def _stream_alive_locked(self):
+        st = self.audio_stream
+        if st is None:
+            return False
+        try:
+            return bool(st.active)
+        except Exception:
+            return False
 
     def audio_watchdog(self):
         """
@@ -795,7 +836,11 @@ class VoiceInputApp:
             return
         if self.audio_watchdog_busy:
             return
-        gap = time.time() - (self.audio_last_frame or 0)
+        # 必须从「本次录音开始」和「上次收到音频」里取较晚的那个。
+        # 只看 audio_last_frame 会拿到上一次录音甚至几十分钟前的旧时间戳，
+        # 导致录音一开始就误判成「846 秒没收到数据」而去重开。
+        last = max(self.audio_last_frame or 0, self.rec_start or 0)
+        gap = time.time() - last
         # 流刚开的那一秒不判，等它进稳定状态
         if time.time() - self.stream_opened_at < 1.5:
             return
@@ -805,8 +850,8 @@ class VoiceInputApp:
         try:
             log("录音中 %.1f 秒没有收到音频，尝试重开麦克风" % gap)
             if self.ensure_audio_stream(force=True):
-                # 重开成功：把录音截止时间往后顺延，别让用户刚说的话被当成「太短」丢掉
-                self.rec_start = time.time() - min(gap, 2.0)
+                # 重开成功：从现在重新计时，别让用户刚说的话被当成「太短」丢掉
+                self.rec_start = time.time()
                 log("麦克风已恢复，继续录音")
             else:
                 log("麦克风恢复失败，建议检查系统默认录音设备")
@@ -840,14 +885,20 @@ class VoiceInputApp:
             log("热键已按下，但当前不能录音（loading=%s busy=%s enabled=%s）"
                 % (self.loading, self.busy, self.enabled))
             return
+
+        # 先把音频流修好，再清空缓冲：反过来的话，
+        # 重开流时塞进来的残留音频会和这次录音混在一起
+        alive = self.audio_stream_alive()
+        if not alive:
+            self.ensure_audio_stream()
+
         self.frames = []
         self.audio_frame_count = 0
         self.rec_start = time.time()
         self.recording = True
         self.set_state("rec")
         self.play_cue("press")
-        log("开始录音（音频流%s）" % ("正常" if self.audio_stream_alive() else "异常，尝试重开"))
-        self.ensure_audio_stream()
+        log("开始录音（音频流%s）" % ("正常" if alive else "已重开"))
 
         if self.cfg.get("output_mode", "whole") == "stream":
             self.begin_stream()
