@@ -291,24 +291,24 @@ Copy the `config` folder and the models. `config` holds your settings, hotwords,
 ## Project layout
 
 ```
-语音输入工具\
+SayToType/
 ├── 语音输入.py                  Main program — the only thing you need to run
 ├── 下载模型.bat                 One-click model download
 ├── requirements.txt             Python dependencies
-├── README.md                    Chinese README
-├── README.en.md                 This file
-├── 说明.md                      Detailed Chinese manual
-├── config\                      Everything configurable (created on first run)
+├── README.md                    Documentation (English)
+├── CHANGELOG.md                 Version history
+├── LICENSE                      MIT
+├── config/                      Everything configurable (created on first run)
 │   ├── config.json              Your settings; delete it to restore defaults
 │   ├── 热词.txt                 Hotword list
 │   ├── icon.ico                 Tray icon, replaceable
 │   ├── 运行日志.txt             Run log — check this when something breaks
-│   └── audio\
+│   └── audio/
 │       ├── press.wav            Cue played on key press
 │       └── release.wav          Cue played on key release
-└── models\                      ← you must download these; not in the repo
-    ├── sensevoice\
-    └── paraformer-stream\
+└── models/                      ← you must download these; not in the repo
+    ├── sensevoice/
+    └── paraformer-stream/
 ```
 
 ---
@@ -345,5 +345,3 @@ Copy the `config` folder and the models. `config` holds your settings, hotwords,
 
 The models come from k2-fsa/sherpa-onnx and Alibaba FunAudioLLM respectively and are governed by their own model licenses; refer to the official repositories for specifics.
 This repository contains only the program code written for this project, released under the [MIT License](LICENSE).
-
-For the in-depth manual (every setting, the tuning logic, measured comparisons), see [说明.md](说明.md) (Chinese).
