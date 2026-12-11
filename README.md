@@ -6,91 +6,82 @@
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-lightgrey)
 ![Offline](https://img.shields.io/badge/ASR-100%25%20Offline-brightgreen)
+![Models](https://img.shields.io/badge/Built--in%20catalog-25%20models-orange)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 [中文](README.md) · **English**
+
+**What's new in v2.0**: a real GUI with a built-in **Model Manager** — 25 offline ASR models
+(SenseVoice, Paraformer, Zipformer, Whisper, NeMo Parakeet, Moonshine, FireRedASR and more)
+browsable, downloadable and switchable in-app, with resume-on-interrupt and an HF mirror for
+China. Plus microphone device selection, a graphical hotword editor, a thread benchmark
+dialog and many more settings. See [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## ⚠️ Read this first: this repository does NOT include the models
 
-**The two models total roughly 470 MB, which exceeds GitHub's repository limits, so they are not committed.**
+**Models range from 24 MB to 1.7 GB each, so none of them are committed.**
 
-After cloning, you must download the models into the `models` directory before the program can recognize anything.
+After cloning, you must download at least one model before the program can recognize anything.
+**You no longer need scripts or manual extraction** — the app ships with a full model catalog
+and downloads straight into the right place.
 
-The two models do different jobs. Both come from the same official release page:
+### Recommended models
 
-| Model | Purpose | Folder name after extraction (**must be exactly this**) | Size |
+| Use case | Model | Size | Languages |
 |---|---|---|---|
-| SenseVoice-Small int8 | Whole-sentence output (default, higher accuracy) | `models\sensevoice` | 228 MB |
-| Paraformer streaming, zh-en | Streaming output (text appears while you speak) | `models\paraformer-stream` | 227 MB |
+| **Chinese accuracy (default pick)** | SenseVoice Small | 228 MB | zh · en · ja · ko · yue |
+| **Streaming (text while you speak)** | Paraformer streaming | 226 MB | zh · en |
+| Tiny & fast | Streaming Zipformer 14M | 24 MB | zh |
+| English only | NeMo Parakeet v2 | 631 MB | en |
+| Whisper experience | Whisper Large v3 | 1.7 GB | 99 languages |
 
-### Official download links
-
-From [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) (the official Next-gen Kaldi release page):
-
-**① SenseVoice (whole-sentence mode, required)**
-
-```
-https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
-```
-
-**② Paraformer streaming (streaming mode, optional)**
-
-```
-https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-paraformer-bilingual-zh-en.tar.bz2
-```
-
-> If you only want accuracy and don't need text appearing as you speak, **the first one is enough**.
-> When the streaming model is missing, the program silently falls back to whole-sentence mode.
+The full catalog lives in [`模型管理器/数据/models.json`](模型管理器/数据/models.json) —
+**25 models across 20+ architectures**, grouped into three tabs: whole-sentence (整段识别),
+streaming (流式识别), and special / multilingual (专项·多语种). Each entry carries
+quality / speed / balance scores with sources, so you can pick with data instead of guessing.
 
 ### How to download
 
-**Option A: run the bundled script (recommended)**
+**Option A: from the app (recommended)**
 
-```
-下载模型.bat
-```
+1. Launch the app (see [Quick start](#quick-start))
+2. On the **Home** page, pick a tab, sort by *quality* / *speed* / *balanced*
+3. Click **下载** on any model — files go straight into `models\`, interrupted downloads resume
 
-The script downloads each file directly into the correct folder, then verifies the sizes and tells you whether the setup is usable.
-It tries the `hf-mirror` mirror first and falls back to the official HuggingFace source automatically;
-if the connection drops, just run it again — completed files are skipped and remaining ones resume. No manual extraction needed.
+**Option B: command line**
 
-> The script's console output is in Chinese (it is encoded as GBK for the Chinese Windows console).
-
-**Option B: download manually**
-
-1. Open the links above and download the `.tar.bz2` archives
-2. Extract them with 7-Zip or WinRAR (Windows' built-in extractor cannot open tar.bz2)
-3. **Rename** the extracted folders and place them so the structure is exactly **this**:
-
-```
-语音输入工具\
-└── models\
-    ├── sensevoice\                    ← renamed from sherpa-onnx-sense-voice-...-2024-07-17
-    │   ├── model.int8.onnx            228 MB
-    │   └── tokens.txt                 308 KB
-    └── paraformer-stream\             ← renamed from sherpa-onnx-streaming-paraformer-bilingual-zh-en
-        ├── encoder.int8.onnx          158 MB
-        ├── decoder.int8.onnx           68 MB
-        └── tokens.txt                  74 KB
+```bat
+py -3.12 语音输入.pyw --list          # list the whole catalog and its state
+模型管理器\模型下载.py download sensevoice-small    # download one model
+模型管理器\模型下载.py download all                 # download everything enabled
+模型管理器\模型下载.py verify                       # verify integrity of downloaded files
 ```
 
-> A wrong folder name, or one extra nesting level (`models\sensevoice\sensevoice\...`), makes the program report
-> "model files not found". The error dialog shows the exact path it looked at, so you can fix it from there.
+Downloads try the **HF-Mirror** mirror and the **official HuggingFace** source; run
+`模型管理器\模型下载.py test` to measure both and pick the faster one. Nothing is hardcoded —
+sources are data in [`sources.json`](模型管理器/数据/sources.json), add your own mirror by
+adding an entry.
+
+> Models come from the official [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+> releases and related upstream repos. The downloader verifies file sizes and never
+> half-installs a model silently.
 
 ---
 
 ## What problem does this solve
 
-Typing into a chat box, an editor, or a browser search bar is much slower than speaking. Voice input methods are usually cloud-based, paid, or tied to one specific IME.
+Typing into a chat box, an editor, or a browser search bar is much slower than speaking.
+Voice input methods are usually cloud-based, paid, or tied to one specific IME.
 
 This tool's approach: **wherever your focus is, press the hotkey and speak — the text is pasted at the cursor when you finish.**
 
 - 🔒 **Fully local**: recognition runs ONNX models on your CPU. No API key, no network requests, works offline
+- 🎛️ **Real GUI**: a two-page main window — *Home* for model management, *Voice Input* for daily use — plus tray and hotkey, everything configurable in-app
+- 🧠 **25 models, not 2**: switch between SenseVoice, Paraformer, Whisper, Zipformer, Parakeet… the recognizer dispatches by architecture, adding a model means editing JSON, not code
 - 🎯 **App-agnostic**: WeChat, Feishu, VS Code, browsers, Word, Notepad… anything that accepts `Ctrl+V` works
-- 🪶 **Lightweight**: a single `.py` file. Not packaged as an exe, no service installed, nothing written to the registry
-- 🧠 **Two recognition modes**: whole-sentence for accuracy, streaming when you want to *see* the words appear
+- 🪶 **Lightweight**: pure Python, not packaged as an exe, no service installed, nothing written to the registry
 - 📝 **Hotwords**: automatically fix "配森" into "Python" so proper nouns stop needing manual corrections
 
 ---
@@ -102,9 +93,9 @@ This tool's approach: **wherever your focus is, press the hotkey and speak — t
 | Item | Requirement |
 |---|---|
 | OS | Windows 10 / 11 (uses Win32 APIs for caret position and the system tray) |
-| Python | **3.12** (the script checks the version and relaunches itself with `py -3.12` if needed) |
-| Microphone | Any; the system default input device is used |
-| Disk | ~800 MB including models |
+| Python | **3.12** |
+| Microphone | Any; default input device, or pick a specific one in Settings |
+| Disk | 100 MB program + whatever models you download (24 MB – 1.7 GB each) |
 
 ### 2. Install dependencies
 
@@ -118,29 +109,44 @@ If you are on a slow connection in China, use a mirror:
 py -3.12 -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
-### 3. Download the models
+### 3. Download a model
 
-See [the section above](#-read-this-first-this-repository-does-not-include-the-models), or just double-click `下载模型.bat`.
+Launch the app and download from the **Home** page, or use the command line — see
+[the section above](#-read-this-first-this-repository-does-not-include-the-models).
 
 ### 4. Launch
 
+**Double-click `语音输入.pyw`** — that's it, no console window (`.pyw` runs windowless by design).
+
+Or from a terminal:
+
 ```bat
-py -3.12 语音输入.py
+py -3.12 语音输入.pyw              # normal launch
+py -3.12 语音输入.pyw --check      # environment self-check only, no window
+py -3.12 语音输入.pyw --list       # print the model catalog and states
 ```
 
-Or **double-click `语音输入.py`** — it switches itself to Python 3.12 automatically.
+### 5. First run — three clicks
 
-The settings window pops up on launch. Once you close it, the program minimizes to the system tray;
-double-click the tray icon to bring it back.
-
-> To avoid the black console window, launch it with `pythonw.exe` instead:
-> ```bat
-> pythonw.exe "full\path\to\语音输入.py"
-> ```
+1. On the **Voice Input** page click **选择模型…** — only fully downloaded models are listed; pick one
+2. Click **启动引擎** and wait for the status to turn 待命 (ready)
+3. Hold the hotkey and speak
 
 ---
 
 ## Usage
+
+### The main window
+
+Left-side navigation, two pages:
+
+| Page | What it does |
+|---|---|
+| **主页 · 模型管理** | Stats bar (ready / missing / disk usage / total), three category tabs, four sort modes, one-click download with resume, live run log |
+| **语音输入** | Current state, model selection, engine start/stop, output mode, recognition results, log |
+
+Closing the window minimizes to the tray (configurable). The tray menu has
+**打开主界面 / 暂停·启用 / 退出**.
 
 ### Default behavior
 
@@ -152,41 +158,29 @@ That's it.
 
 ### Two ways to trigger
 
-Switch in the **Trigger** section of the settings window:
+Switch in **Settings → 热键与触发**:
 
 | Mode | How it works | Best for |
 |---|---|---|
 | **Hold to talk** (default) | Hold the key down, speak, release to insert | A sentence, a short message |
-| **Click to talk** | Press once to start recording, press again to stop | Thinking while speaking, long dictation, when holding a key is awkward |
+| **Click to talk** | Press once to start recording, press again to stop | Thinking while speaking, long dictation |
 
 ### Two output modes (important)
 
-**These two modes use two completely different models — they are not two output styles of the same model.**
+**These are not two styles of one model — they need different model types.** On the Voice Input
+page, the *streaming* option is automatically greyed out unless the selected model is a
+streaming (online) architecture.
 
 | | Whole-sentence (default) | Streaming |
 |---|---|---|
-| Model | SenseVoice-Small, 228 MB | Paraformer streaming, 227 MB |
-| When text appears | All at once after you finish | While speaking, every N milliseconds |
+| Model type | Offline (SenseVoice, Paraformer, Whisper…) | Online (Paraformer streaming, Zipformer streaming…) |
+| When text appears | All at once after you finish | While speaking, every N ms |
 | Chinese accuracy | High | **Noticeably lower** |
 | Punctuation / number normalization | Yes ("九点" → "9点") | **No** |
 | Hotwords | Fully applied | Applied per fragment; long words may fail |
-| CPU usage | 0% while speaking, 2 cores pegged for 0.3 s afterwards | Low-to-moderate throughout, steady |
-
-Actual difference on the same test clip:
-
-| Mode | Result |
-|---|---|
-| Whole-sentence | 开饭时间早上9点至下午5点。 |
-| Streaming | 菜放时间早上九点至下午五 |
-
-The original sentence was "开放时间早上9点至下午5点" ("open from 9 am to 5 pm").
+| CPU usage | 0% while speaking, burst afterwards | Low-to-moderate throughout |
 
 **Bottom line: use whole-sentence for accuracy, streaming for visibility.**
-For everyday input, whole-sentence; for long dictation, streaming lets you watch the progress.
-
-> The value of streaming is that **you can see the words moving as you speak**, so you immediately know
-> whether anything is being captured. A forgotten hotkey, an unplugged microphone, or lost focus is spotted
-> right away instead of after you have wasted a whole paragraph.
 
 ### Tray status dot
 
@@ -201,18 +195,31 @@ The small dot at the bottom-right of the tray icon shows the current state:
 
 ### Configurable hotkeys
 
-The default is `F9`. In the settings window you can change it to:
+Default is `F9`. In Settings the hotkey is a free-text field: **any key from F1–F24**,
+`space`, `tab`, `caps_lock`, `insert`, `pause`, `scroll_lock`, or **any single letter/digit**.
 
-`f4`–`f12`, `right_shift`, `right_ctrl`, `right_alt`, `caps_lock`, `scroll_lock`, `pause`, `insert`, or any single letter.
-
-> Holding `caps_lock` toggles caps lock, so it is not recommended.
-> `right_shift` suits the case where your left hand rests on the keyboard and your right hand is on the mouse.
+The hotkey layer has self-healing: if a key-release event is ever missed (hook recycled,
+focus switched to an admin window), any subsequent release resets the state, and a stuck
+hold is force-recovered by timeout — no more restart-to-fix-a-dead-hotkey.
 
 ---
 
-## Hotwords: stop mishearing proper nouns
+## Settings — everything is in-app now
 
-Click **Edit hotwords** in the settings window to open `config\热词.txt`, edit, save, and it applies on your next utterance.
+Open with **打开设置** on the Voice Input page.
+
+| Group | Settings |
+|---|---|
+| **热键与触发** | Hotkey (free text), trigger mode: hold / click |
+| **麦克风** | Input device dropdown — **new in v2.0**. Previously fixed to the system default, which broke on virtual sound cards (VB-CABLE, RDP mic); now you can pick the real device |
+| **识别** | Language (`auto` / `zh` / `en` / `ja` / `ko` / `yue`), CPU threads (`auto` / 1 / 2 / 4 / 8) with a **benchmark dialog** that times every level on your machine and applies the recommendation |
+| **行为** | Sound cues, restore clipboard after paste, enable hotwords, minimize-to-tray on close |
+| **更多** | Hotword editor, sound & icon replacement |
+
+### Hotwords: stop mishearing proper nouns
+
+Click **编辑热词…** to open the graphical editor (new in v2.0): rows of 原词 → 替换为,
+each row with an enable checkbox, plus 全部生效 / 全部失效 batch toggles.
 
 **Style 1: just write the word (fuzzy, pinyin-based matching)**
 
@@ -230,61 +237,52 @@ Saying "王小名" produces "王晓明"; saying "pyton" produces "Python".
 配森=Python
 杰森=JSON
 克劳德=Claude
-开饭时间=开放时间
 ```
 
-Whenever that exact mistake appears it is replaced, with no risk of touching unrelated text.
+> Replacement happens **before** the text is inserted, so the first thing you see is already correct.
+> Hotwords are of limited use in streaming mode; switch to whole-sentence output if you need them fully applied.
 
-> Replacement happens **before** the text is inserted, so the first thing you see is already correct —
-> no need to go back and fix the input box.
-> A few dozen entries do not affect speed.
-> **Hotwords are of limited use in streaming mode**; switch to whole-sentence output if you need them fully applied.
+### Sounds & tray icon
 
----
-
-## Other settings
-
-| Setting | Description |
-|---|---|
-| **CPU threads** | Default "Auto": starts with an estimate (usable in 2 s), then benchmarks the optimum in the background after 20 s and uses it on the next launch. You can also pick 1–N cores manually, or click **Start tuning** to actually benchmark every level |
-| **Language** | "Auto (zh+en)" or "Chinese only" |
-| **Recognize every XX ms** | Streaming mode only. Default 600, recommended 400–800. Smaller is smoother but more CPU-hungry |
-| **On window close** | Minimize to tray and keep running / exit the program |
-| **Sound cues** | One cue when recording starts and one when it ends; replace them with your own wav / mp3 |
-| **Tray icon** | Replace with your own `.ico` (must be ico, not png) |
-| **Restore defaults** | Restore the built-in sound cues and icon; the built-in resources are never deleted |
+Click **提示音与图标…** to replace the press/release cue sounds (wav / mp3, with preview)
+and the tray icon (`.ico`), or restore the built-in ones. If `config\icon.ico` is missing,
+the app generates one so the tray is never empty.
 
 ---
 
 ## FAQ
 
 **Q: I press F9 and nothing happens.**
-Check whether the tray dot is green. Grey means the model is still loading. If it stays grey, look for errors in `config\运行日志.txt`.
+Check the tray dot. Grey = model still loading or paused (tray menu → 暂停·启用). If it stays grey, look at `config\运行日志.txt`.
 
-**Q: It says "model files not found" on launch.**
-The models are not in the right place. Check against the [directory layout](#how-to-download); the folder names must be `sensevoice` and `paraformer-stream`.
+**Q: The model I want isn't in the picker.**
+The picker only lists **fully downloaded** models. Download it on the Home page first.
 
 **Q: Nothing gets typed in certain windows.**
 1. That program runs as administrator → launch this program as administrator too
 2. That program rejects simulated paste → pasting (`Ctrl+V`) is currently the only insertion method
 
-**Q: I finished speaking but nothing was inserted, and the tray never turned red.**
-Another application may have claimed the hotkey. Try a different key.
-
 **Q: Recognition is inaccurate.**
 1. Speak clearly and not too fast
 2. Add your frequent terminology to the hotwords
 3. Background noise reduces accuracy
-4. The system default input device is used — if you plugged in a dedicated microphone, set it as default in Windows settings
+4. Pick the right microphone in Settings → 麦克风 (don't let it land on a virtual device)
+5. Try a different model — sort the catalog by 质量 (quality) and grab a bigger one
+
+**Q: A download failed halfway.**
+Just click download again — `.part` temp files are kept and the download resumes from where it stopped.
 
 **Q: Antivirus flags it.**
-It is a plain Python script, not a packaged exe. If it gets blocked, whitelist the whole folder.
+It is plain Python source, not a packaged exe. If it gets blocked, whitelist the whole folder.
 
 **Q: How do I start it automatically at login?**
-Press `Win+R`, enter `shell:startup`, and drop a shortcut there. Set the target to `pythonw.exe "full\path\to\语音输入.py"` to avoid the console window.
+Press `Win+R`, enter `shell:startup`, and drop a shortcut to `语音输入.pyw` there. Then tick **启动时自动启动** on the Voice Input page so the engine loads without clicks.
 
 **Q: How do I migrate to another machine?**
-Copy the `config` folder and the models. `config` holds your settings, hotwords, sound cues, and icon.
+Copy the whole folder plus your downloaded `models` directory. `config` holds your settings, hotwords, sounds and icon; the config dir is portable and falls back to the user profile if not writable.
+
+**Q: Something feels broken — is it me or the code?**
+Run `py -3.12 语音输入.pyw --check`. It verifies Python version, every dependency, the model catalog, all 25 architecture mappings and each model's file state, and prints exactly what's wrong.
 
 ---
 
@@ -292,8 +290,27 @@ Copy the `config` folder and the models. `config` holds your settings, hotwords,
 
 ```
 SayToType/
-├── 语音输入.py                  Main program — the only thing you need to run
-├── 下载模型.bat                 One-click model download
+├── 语音输入.pyw                 Entry point — double-click to launch the GUI
+│                                 (also: --check self-test, --list model catalog)
+├── voice/                       The application package
+│   ├── main_window.py           Main window: navigation + page assembly + tray/hotkey wiring
+│   ├── pages.py                 Home page (model manager) + Voice Input page + settings dialog
+│   ├── settings_ui.py           Hotword editor / thread benchmark / sound & icon dialogs
+│   ├── widgets.py               Shared card / pill / button widgets
+│   ├── engine.py                Recording → recognition → paste, decoupled from the GUI
+│   ├── recognizer.py            Factory: dispatches 25 models / 20+ architectures to sherpa-onnx
+│   ├── catalog.py               Model catalog: state detection, sorting, scoring
+│   ├── audio.py                 Sound cues, icon generation, device helpers
+│   ├── tray_hotkey.py           System tray + global hotkey with self-healing
+│   ├── hotwords.py              Hotword matching & replacement
+│   ├── inject.py                Caret locating and simulated paste
+│   ├── bench.py                 Thread-count benchmarking
+│   └── config.py                Paths, config load/save, logging (with rotation)
+├── 模型管理器/                   Model Manager
+│   ├── 模型下载.py               Download kernel (CLI + library used by the GUI)
+│   └── 数据/
+│       ├── models.json          The 25-model catalog (data, not code)
+│       └── sources.json         Download sources (HuggingFace / mirror), add your own
 ├── requirements.txt             Python dependencies
 ├── README.md                    Documentation (English)
 ├── CHANGELOG.md                 Version history
@@ -302,13 +319,11 @@ SayToType/
 │   ├── config.json              Your settings; delete it to restore defaults
 │   ├── 热词.txt                 Hotword list
 │   ├── icon.ico                 Tray icon, replaceable
-│   ├── 运行日志.txt             Run log — check this when something breaks
+│   ├── 运行日志.txt             Run log, rotated at 2 MB (keeps 3 old files)
 │   └── audio/
 │       ├── press.wav            Cue played on key press
 │       └── release.wav          Cue played on key release
-└── models/                      ← you must download these; not in the repo
-    ├── sensevoice/
-    └── paraformer-stream/
+└── models/                      ← downloaded models live here; not in the repo
 ```
 
 ---
@@ -320,28 +335,27 @@ SayToType/
 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Offline speech recognition inference engine (Next-gen Kaldi) |
 | [SenseVoice](https://github.com/FunAudioLLM/SenseVoice) | Alibaba FunAudioLLM's high-accuracy multilingual ASR model |
 | [Paraformer](https://www.modelscope.cn/models/damo/speech_paraformer_asr_nat-zh-cn-16k-common-vocab8404-online/summary) | DAMO Academy's streaming ASR model |
+| [Whisper](https://github.com/openai/whisper) et al. | The wider catalog (Zipformer, Parakeet, Moonshine, FireRedASR…) via sherpa-onnx |
 | sounddevice / PortAudio | Microphone capture |
 | pynput | Global hotkey listening and simulated key presses |
 | pyperclip | Clipboard read/write |
 | pystray + Pillow | System tray and icon rendering |
-| tkinter | Settings UI (bundled with Python) |
+| pypinyin | Pinyin matching for fuzzy hotwords |
+| tkinter | GUI (bundled with Python) |
 
 ## Performance (measured on an i5-4590)
 
 | Item | Value |
 |---|---|
-| Launch to ready | 2.3 s |
-| Whole-sentence, 5.6 s of audio | 0.22 s (2 threads) |
-| Whole-sentence, 10 s utterance | ~0.4 s |
-| Streaming model first load | 2.2 s |
+| Launch to window | ~2 s |
+| Whole-sentence, 5.6 s of audio | 0.22 s (2 threads, SenseVoice) |
 | Streaming output latency | 600 ms (adjustable) |
-| Memory (whole-sentence mode) | ~500 MB |
-| Memory (both models loaded) | ~1 GB |
+| Memory (one offline model) | ~500 MB |
 | Idle CPU | 0 % |
 
 ---
 
 ## Notes
 
-The models come from k2-fsa/sherpa-onnx and Alibaba FunAudioLLM respectively and are governed by their own model licenses; refer to the official repositories for specifics.
+The models come from k2-fsa/sherpa-onnx and their respective upstream authors and are governed by their own model licenses; refer to the official repositories for specifics.
 This repository contains only the program code written for this project, released under the [MIT License](LICENSE).

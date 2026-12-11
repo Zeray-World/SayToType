@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "note": "源清单是数据，不是代码。template 里的 {repo} {remote} 由模型文件字段填充；自己加源直接往 sources 里加一条即可，也可以在 GUI 设置页里加。",
+  "builtin": "huggingface",
+  "probe_bytes": 262144,
+  "probe_timeout": 10,
+  "sources": [
+    {
+      "id": "huggingface",
+      "name": "HuggingFace 官方",
+      "template": "https://huggingface.co/{repo}/resolve/main/{remote}",
+      "enabled": true,
+      "builtin": true,
+      "note": "框架自带源，开箱可用；部分地区不走代理会连不上"
+    },
+    {
+      "id": "hf-mirror",
+      "name": "HF-Mirror 镜像",
+      "template": "https://hf-mirror.com/{repo}/resolve/main/{remote}",
+      "enabled": true,
+      "builtin": false,
+      "note": "国内镜像，路径与官方一致，通常更快"
+    }
+  ]
+}

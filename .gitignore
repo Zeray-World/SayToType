@@ -1,0 +1,13 @@
+# 模型不在仓库里（单个 24 MB ~ 1.7 GB，通过内置模型管理器下载）
+models/
+
+# Python 运行产物
+__pycache__/
+*.pyc
+
+# Windows 资源管理器元数据
+desktop.ini
+Thumbs.db
+
+# 本机运行日志
+config/运行日志.txt*

@@ -1,0 +1,1172 @@
+{
+  "schema": 2,
+  "note": "模型清单是数据不是代码。size 全部来自 HuggingFace API 实取（blobs=true），不是估算值。sha256 留空表示只做大小校验，可通过 GUI 或 `模型下载.py hash <id>` 补齐。",
+  "categories": [
+    {
+      "id": "offline",
+      "name": "整段识别",
+      "desc": "说完再识别，准确率优先"
+    },
+    {
+      "id": "streaming",
+      "name": "流式识别",
+      "desc": "边说边出字，延迟优先"
+    },
+    {
+      "id": "special",
+      "name": "专项 / 多语种",
+      "desc": "粤语、方言、1600 语种等特殊场景"
+    }
+  ],
+  "models": [
+    {
+      "id": "sensevoice-small",
+      "name": "SenseVoice Small",
+      "category": "offline",
+      "arch": "sense_voice",
+      "required": true,
+      "default": true,
+      "size_mb": 228.5,
+      "langs": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "yue"
+      ],
+      "quality": 82,
+      "speed": 95,
+      "scores": {
+        "quality": 82,
+        "speed": 95,
+        "balanced": 88
+      },
+      "evidence": "AISHELL-1 CER ≈2.9%（官方图表）；120×实时（Apple M4 Pro 实测）",
+      "desc": "中英日韩粤五语种通吃，整段识别默认首选，速度极快",
+      "notes": "自带语种识别与情感/事件标签；int8 量化后 228MB",
+      "files": [
+        {
+          "path": "sensevoice-small/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
+          "remote": "model.int8.onnx",
+          "size": 239233841,
+          "title": "模型主体",
+          "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+        },
+        {
+          "path": "sensevoice-small/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
+          "remote": "tokens.txt",
+          "size": 315894,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "paraformer-zh",
+      "name": "Paraformer 中文",
+      "category": "offline",
+      "arch": "paraformer",
+      "size_mb": 216.9,
+      "langs": [
+        "zh",
+        "en"
+      ],
+      "quality": 85,
+      "speed": 90,
+      "scores": {
+        "quality": 85,
+        "speed": 90,
+        "balanced": 88
+      },
+      "evidence": "RTF 0.073~0.079（官方测试，1 线程）；AISHELL-1 WER 5.8%（x86 实测）",
+      "desc": "纯中文场景精度高于 SenseVoice，非自回归解码极快",
+      "notes": "支持标点与时间戳；对中文口音较为鲁棒",
+      "files": [
+        {
+          "path": "paraformer-zh/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-paraformer-zh-2024-03-09",
+          "remote": "model.int8.onnx",
+          "size": 227330205,
+          "title": "模型主体",
+          "sha256": "90bc03034ae1bef9575f8cc798cd1519c8be8aa9e8b458a033e32017ff4d584c"
+        },
+        {
+          "path": "paraformer-zh/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-paraformer-zh-2024-03-09",
+          "remote": "tokens.txt",
+          "size": 75354,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "zipformer-ctc-zh",
+      "name": "Zipformer CTC 中文",
+      "category": "offline",
+      "arch": "zipformer_ctc",
+      "size_mb": 350.1,
+      "langs": [
+        "zh"
+      ],
+      "quality": 92,
+      "speed": 84,
+      "scores": {
+        "quality": 92,
+        "speed": 84,
+        "balanced": 87
+      },
+      "evidence": "官方 WER：aishell 1.74% / wenetspeech test_net 5.92% / test_meeting 7.75%",
+      "desc": "纯中文精度天花板之一，官方 WER 1.74%",
+      "notes": "来自 wenetspeech 大规模训练，会议场景也稳",
+      "files": [
+        {
+          "path": "zipformer-ctc-zh/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-zipformer-ctc-zh-int8-2025-07-03",
+          "remote": "model.int8.onnx",
+          "size": 367074356,
+          "title": "模型主体",
+          "sha256": "e291b9c468b651e2697caa09bc684326c3addc6a019e78eb537cfd1a8248ca07"
+        },
+        {
+          "path": "zipformer-ctc-zh/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-zipformer-ctc-zh-int8-2025-07-03",
+          "remote": "tokens.txt",
+          "size": 13366,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "paraformer-trilingual",
+      "name": "Paraformer 三语（含粤语）",
+      "category": "offline",
+      "arch": "paraformer",
+      "size_mb": 233.5,
+      "langs": [
+        "zh",
+        "en",
+        "yue"
+      ],
+      "quality": 86,
+      "speed": 86,
+      "scores": {
+        "quality": 86,
+        "speed": 86,
+        "balanced": 87
+      },
+      "evidence": "官方测试含粤语/四川话/天津话/河南话样本，识别正确",
+      "desc": "普通话+粤语+英文，兼顾四川/天津/河南等方言",
+      "notes": "不支持时间戳；粤语识别明显优于纯中文模型",
+      "files": [
+        {
+          "path": "paraformer-trilingual/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-paraformer-trilingual-zh-cantonese-en",
+          "remote": "model.int8.onnx",
+          "size": 244684152,
+          "title": "模型主体",
+          "sha256": "eb3cdd288f535cf73258f491cdd7d68ad5a00aee135c0bba4c0884ea8d926144"
+        },
+        {
+          "path": "paraformer-trilingual/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-paraformer-trilingual-zh-cantonese-en",
+          "remote": "tokens.txt",
+          "size": 118931,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "paraformer-zh-chuan",
+      "name": "Paraformer 川渝方言",
+      "category": "special",
+      "arch": "paraformer",
+      "size_mb": 227.5,
+      "langs": [
+        "zh",
+        "zh-sichuan"
+      ],
+      "quality": 80,
+      "speed": 90,
+      "scores": {
+        "quality": 80,
+        "speed": 90,
+        "balanced": 83
+      },
+      "evidence": "官方 RTF 0.073~0.079；在中文基座上加 1 万小时川渝数据微调",
+      "desc": "四川话 / 重庆话专项强化",
+      "notes": "普通话也能识别；川渝方言场景明显优于通用模型",
+      "files": [
+        {
+          "path": "paraformer-zh-chuan/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-paraformer-zh-int8-2025-10-07",
+          "remote": "model.int8.onnx",
+          "size": 238429929,
+          "title": "模型主体",
+          "sha256": "53813ee1d41722cc6370a571c887e6d0b391d25b8312cf714a31af85ea603812"
+        },
+        {
+          "path": "paraformer-zh-chuan/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-paraformer-zh-int8-2025-10-07",
+          "remote": "tokens.txt",
+          "size": 75756,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "whisper-tiny",
+      "name": "Whisper Tiny",
+      "category": "offline",
+      "arch": "whisper",
+      "size_mb": 98.8,
+      "langs": [
+        "multilingual"
+      ],
+      "quality": 62,
+      "speed": 96,
+      "scores": {
+        "quality": 62,
+        "speed": 96,
+        "balanced": 74
+      },
+      "evidence": "AISHELL 场景 WER 7.5%（x86 实测报告）",
+      "desc": "最小最快，99 语种，准确率一般",
+      "notes": "适合快速草稿；中文长句容易漏字",
+      "files": [
+        {
+          "path": "whisper-tiny/tiny-encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-tiny",
+          "remote": "tiny-encoder.int8.onnx",
+          "size": 12937772,
+          "title": "encoder",
+          "sha256": "d24fb083ae3b1041fc24e97971d60e280c9342201fbb67b0ab428a8b4a51a434"
+        },
+        {
+          "path": "whisper-tiny/tiny-decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-tiny",
+          "remote": "tiny-decoder.int8.onnx",
+          "size": 89855401,
+          "title": "decoder",
+          "sha256": "d2fece8dd42771f1df975c6c0445770d0c292bf7547c2cae04a6c0cc57540925"
+        },
+        {
+          "path": "whisper-tiny/tiny-tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-whisper-tiny",
+          "remote": "tiny-tokens.txt",
+          "size": 816730,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "whisper-base",
+      "name": "Whisper Base",
+      "category": "offline",
+      "arch": "whisper",
+      "size_mb": 153.2,
+      "langs": [
+        "multilingual"
+      ],
+      "quality": 70,
+      "speed": 92,
+      "scores": {
+        "quality": 70,
+        "speed": 92,
+        "balanced": 80
+      },
+      "evidence": "Whisper 官方 base 档；多语种通用基线",
+      "desc": "多语种入门档，体积与精度平衡",
+      "notes": "99 语种；中文表现弱于 SenseVoice",
+      "files": [
+        {
+          "path": "whisper-base/base-encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-base",
+          "remote": "base-encoder.int8.onnx",
+          "size": 29120534,
+          "title": "encoder",
+          "sha256": "0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11"
+        },
+        {
+          "path": "whisper-base/base-decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-base",
+          "remote": "base-decoder.int8.onnx",
+          "size": 130672026,
+          "title": "decoder",
+          "sha256": "9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d"
+        },
+        {
+          "path": "whisper-base/base-tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-whisper-base",
+          "remote": "base-tokens.txt",
+          "size": 816730,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "whisper-small",
+      "name": "Whisper Small",
+      "category": "offline",
+      "arch": "whisper",
+      "size_mb": 358.1,
+      "langs": [
+        "multilingual"
+      ],
+      "quality": 80,
+      "speed": 76,
+      "scores": {
+        "quality": 80,
+        "speed": 76,
+        "balanced": 78
+      },
+      "evidence": "Whisper 官方 small 档；多语种精度显著优于 base",
+      "desc": "多语种较靠谱档，小语种首选",
+      "notes": "99 语种；中文仍建议 SenseVoice / Paraformer",
+      "files": [
+        {
+          "path": "whisper-small/small-encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-small",
+          "remote": "small-encoder.int8.onnx",
+          "size": 112442483,
+          "title": "encoder",
+          "sha256": "4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9"
+        },
+        {
+          "path": "whisper-small/small-decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-small",
+          "remote": "small-decoder.int8.onnx",
+          "size": 262226114,
+          "title": "decoder",
+          "sha256": "acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee"
+        },
+        {
+          "path": "whisper-small/small-tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-whisper-small",
+          "remote": "small-tokens.txt",
+          "size": 816730,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "whisper-turbo",
+      "name": "Whisper Turbo",
+      "category": "offline",
+      "arch": "whisper",
+      "size_mb": 988.6,
+      "langs": [
+        "multilingual"
+      ],
+      "quality": 90,
+      "speed": 68,
+      "scores": {
+        "quality": 90,
+        "speed": 68,
+        "balanced": 79
+      },
+      "evidence": "Whisper large-v3-turbo 蒸馏版；官方称接近 large 精度、8 倍速",
+      "desc": "多语种高质量档，比 large 快得多",
+      "notes": "大体积；CPU 上约 13×实时（Apple M4 Pro 参考）",
+      "files": [
+        {
+          "path": "whisper-turbo/turbo-encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-turbo",
+          "remote": "turbo-encoder.int8.onnx",
+          "size": 674716297,
+          "title": "encoder",
+          "sha256": "b02dcdf54f348741e93fe732b67d933c8dcb6735655f710640143081db38878b"
+        },
+        {
+          "path": "whisper-turbo/turbo-decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-turbo",
+          "remote": "turbo-decoder.int8.onnx",
+          "size": 361080764,
+          "title": "decoder",
+          "sha256": "20accd02388482eb3a46bd615631adfdc85e1eb2c7db9ea3f02a40ffe6b81547"
+        },
+        {
+          "path": "whisper-turbo/turbo-tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-whisper-turbo",
+          "remote": "turbo-tokens.txt",
+          "size": 816730,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "whisper-large-v3",
+      "name": "Whisper Large v3",
+      "category": "offline",
+      "arch": "whisper",
+      "size_mb": 1693.5,
+      "langs": [
+        "multilingual"
+      ],
+      "quality": 96,
+      "speed": 42,
+      "scores": {
+        "quality": 96,
+        "speed": 42,
+        "balanced": 69
+      },
+      "evidence": "Whisper 最大开源档；多语种最强之一（13.1×实时，M4 Pro）",
+      "desc": "多语种精度天花板，代价是慢且大",
+      "notes": "CPU 上较吃力；建议配合「质量最好」档使用",
+      "files": [
+        {
+          "path": "whisper-large-v3/large-v3-encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-large-v3",
+          "remote": "large-v3-encoder.int8.onnx",
+          "size": 766671985,
+          "title": "encoder",
+          "sha256": "d531cf17248acc43e8c09b472a0877055e770877857a5332fc1304b36534ec85"
+        },
+        {
+          "path": "whisper-large-v3/large-v3-decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-large-v3",
+          "remote": "large-v3-decoder.int8.onnx",
+          "size": 1008265203,
+          "title": "decoder",
+          "sha256": "ebc6bfd88e162a46cb3edee8a7e727e1dcbc65cabecb19e2573695e4d495e1af"
+        },
+        {
+          "path": "whisper-large-v3/large-v3-tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-whisper-large-v3",
+          "remote": "large-v3-tokens.txt",
+          "size": 816730,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "whisper-distil-large-v3",
+      "name": "Whisper Distil Large v3",
+      "category": "offline",
+      "arch": "whisper",
+      "size_mb": 938.3,
+      "langs": [
+        "multilingual"
+      ],
+      "quality": 92,
+      "speed": 72,
+      "scores": {
+        "quality": 92,
+        "speed": 72,
+        "balanced": 82
+      },
+      "evidence": "distil-whisper 官方：英文短音频接近 large-v3 精度，约 6 倍速",
+      "desc": "蒸馏版大模型，精度接近 large 但快很多",
+      "notes": "英文优势明显；非英文略弱于 large-v3",
+      "files": [
+        {
+          "path": "whisper-distil-large-v3/distil-large-v3-encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-distil-large-v3",
+          "remote": "distil-large-v3-encoder.int8.onnx",
+          "size": 668147591,
+          "title": "encoder",
+          "sha256": "b4220a4b837a6d32d2b1e37fbe01123f511655bce92321691385728b49f5ea76"
+        },
+        {
+          "path": "whisper-distil-large-v3/distil-large-v3-decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-whisper-distil-large-v3",
+          "remote": "distil-large-v3-decoder.int8.onnx",
+          "size": 314871757,
+          "title": "decoder",
+          "sha256": "c7b673da3cda2a0ef3f97c1c26a47ed9879a387cf15a59aca907ee08eb6a6a5b"
+        },
+        {
+          "path": "whisper-distil-large-v3/distil-large-v3-tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-whisper-distil-large-v3",
+          "remote": "distil-large-v3-tokens.txt",
+          "size": 816730,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "nemo-parakeet-v2",
+      "name": "NeMo Parakeet TDT 0.6B v2",
+      "category": "offline",
+      "arch": "nemo_transducer",
+      "size_mb": 630.7,
+      "langs": [
+        "en"
+      ],
+      "quality": 94,
+      "speed": 88,
+      "scores": {
+        "quality": 94,
+        "speed": 88,
+        "balanced": 91
+      },
+      "evidence": "Open ASR Leaderboard：英文 WER 6.93%",
+      "desc": "英文精度顶尖且速度极快",
+      "notes": "纯英文；不支持中文",
+      "files": [
+        {
+          "path": "nemo-parakeet-v2/encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+          "remote": "encoder.int8.onnx",
+          "size": 652282309,
+          "title": "encoder",
+          "sha256": "92a10bd9c23936ea0566c29f963bc57c2a5df4261b6a8921c39abea66557ca8b"
+        },
+        {
+          "path": "nemo-parakeet-v2/decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+          "remote": "decoder.int8.onnx",
+          "size": 7257753,
+          "title": "decoder",
+          "sha256": "4d097bae3bac5c96018d5293ba39f1b657296102b142affda40378f38b020f41"
+        },
+        {
+          "path": "nemo-parakeet-v2/joiner.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+          "remote": "joiner.int8.onnx",
+          "size": 1739080,
+          "title": "joiner",
+          "sha256": "77a29f3e5ac7d37074e0af465391b80f314015d5b97f0f90c6c7767f1d56f428"
+        },
+        {
+          "path": "nemo-parakeet-v2/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+          "remote": "tokens.txt",
+          "size": 9384,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "nemo-parakeet-v3",
+      "name": "NeMo Parakeet TDT 0.6B v3",
+      "category": "offline",
+      "arch": "nemo_transducer",
+      "size_mb": 639.5,
+      "langs": [
+        "multilingual-eu"
+      ],
+      "quality": 93,
+      "speed": 88,
+      "scores": {
+        "quality": 93,
+        "speed": 88,
+        "balanced": 90
+      },
+      "evidence": "Open ASR Leaderboard：英文 WER 7.04%；覆盖 25 种欧洲语言",
+      "desc": "25 种欧洲语言，英文精度依旧顶尖",
+      "notes": "不含中文；欧洲小语种首选",
+      "files": [
+        {
+          "path": "nemo-parakeet-v3/encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+          "remote": "encoder.int8.onnx",
+          "size": 652282294,
+          "title": "encoder",
+          "sha256": "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479"
+        },
+        {
+          "path": "nemo-parakeet-v3/decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+          "remote": "decoder.int8.onnx",
+          "size": 11845274,
+          "title": "decoder",
+          "sha256": "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5"
+        },
+        {
+          "path": "nemo-parakeet-v3/joiner.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+          "remote": "joiner.int8.onnx",
+          "size": 6355277,
+          "title": "joiner",
+          "sha256": "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"
+        },
+        {
+          "path": "nemo-parakeet-v3/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+          "remote": "tokens.txt",
+          "size": 93939,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "moonshine-tiny",
+      "name": "Moonshine Tiny (英文)",
+      "category": "offline",
+      "arch": "moonshine",
+      "size_mb": 118.2,
+      "langs": [
+        "en"
+      ],
+      "quality": 74,
+      "speed": 94,
+      "scores": {
+        "quality": 74,
+        "speed": 94,
+        "balanced": 84
+      },
+      "evidence": "Moonshine 官方：短音频英文优于同尺寸 Whisper",
+      "desc": "专为短语音优化，英文实时场景很省",
+      "notes": "纯英文；对断续短句友好",
+      "files": [
+        {
+          "path": "moonshine-tiny/encode.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+          "remote": "encode.int8.onnx",
+          "size": 18249187,
+          "title": "encoder",
+          "sha256": "8774dfba578de027ec6595c2c654a0836434489bc963a0db124a7f181f571acb"
+        },
+        {
+          "path": "moonshine-tiny/uncached_decode.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+          "remote": "uncached_decode.int8.onnx",
+          "size": 53216096,
+          "title": "decoder(uncached)",
+          "sha256": "216737000dd5881a17aa043f6bbd286add33e4c3b0ae257153e2ec15438bdc41"
+        },
+        {
+          "path": "moonshine-tiny/cached_decode.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+          "remote": "cached_decode.int8.onnx",
+          "size": 45264830,
+          "title": "decoder(cached)",
+          "sha256": "2aff28bba6a03d8dcf5c9feac45462629bae37317442299f28115ad09da773f6"
+        },
+        {
+          "path": "moonshine-tiny/preprocess.onnx",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+          "remote": "preprocess.onnx",
+          "size": 6800738,
+          "title": "preprocess",
+          "sha256": "f33addce61a143460fe753b5ee5b7db255e5140b5b779c065b94f6c83ff0bf4e"
+        },
+        {
+          "path": "moonshine-tiny/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+          "remote": "tokens.txt",
+          "size": 436688,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "moonshine-base",
+      "name": "Moonshine Base (英文)",
+      "category": "offline",
+      "arch": "moonshine",
+      "size_mb": 273.6,
+      "langs": [
+        "en"
+      ],
+      "quality": 84,
+      "speed": 90,
+      "scores": {
+        "quality": 84,
+        "speed": 90,
+        "balanced": 87
+      },
+      "evidence": "Moonshine base 档，官方称短音频精度显著优于 tiny",
+      "desc": "英文短语音精度与速度兼顾",
+      "notes": "纯英文",
+      "files": [
+        {
+          "path": "moonshine-base/encode.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-base-en-int8",
+          "remote": "encode.int8.onnx",
+          "size": 50311494,
+          "title": "encoder",
+          "sha256": "7e38770f776f2e5583a53b052936005df2ba5c833d7e09c2a5fd796b94bf73e2"
+        },
+        {
+          "path": "moonshine-base/uncached_decode.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-base-en-int8",
+          "remote": "uncached_decode.int8.onnx",
+          "size": 122120451,
+          "title": "decoder(uncached)",
+          "sha256": "c01f4b35093bcac20d352d23a75a539e772964579f9d024a90e5e6f09cae9987"
+        },
+        {
+          "path": "moonshine-base/cached_decode.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-base-en-int8",
+          "remote": "cached_decode.int8.onnx",
+          "size": 99983837,
+          "title": "decoder(cached)",
+          "sha256": "2db74e51cedf64a8b1be3c8192e0bb5e4923af0e90bd9e87f8e8771873f8ea03"
+        },
+        {
+          "path": "moonshine-base/preprocess.onnx",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-base-en-int8",
+          "remote": "preprocess.onnx",
+          "size": 14077290,
+          "title": "preprocess",
+          "sha256": "ffa630d395c5ccf76f5d4954be5b882df76aaf6491519ec01fd82ea7a3819fb2"
+        },
+        {
+          "path": "moonshine-base/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-moonshine-base-en-int8",
+          "remote": "tokens.txt",
+          "size": 436688,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "fire-red-asr-large",
+      "name": "FireRedASR Large",
+      "category": "offline",
+      "arch": "fire_red_asr",
+      "size_mb": 1658.4,
+      "langs": [
+        "zh",
+        "en"
+      ],
+      "quality": 97,
+      "speed": 55,
+      "scores": {
+        "quality": 97,
+        "speed": 55,
+        "balanced": 76
+      },
+      "evidence": "FireRedASR 官方论文：中文公开测试集优于 Whisper large-v3",
+      "desc": "中文精度天花板，中英混合也很强",
+      "notes": "体积大（1.7GB）；CPU 推理偏慢，建议「质量最好」档",
+      "files": [
+        {
+          "path": "fire-red-asr-large/encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-fire-red-asr-large-zh_en-2025-02-16",
+          "remote": "encoder.int8.onnx",
+          "size": 1293430814,
+          "title": "encoder",
+          "sha256": "e60cfef737a0ea324846a64eca8b9dae35898f353f4e34b62ad7e536e2d86add"
+        },
+        {
+          "path": "fire-red-asr-large/decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-fire-red-asr-large-zh_en-2025-02-16",
+          "remote": "decoder.int8.onnx",
+          "size": 445469383,
+          "title": "decoder",
+          "sha256": "c08b9d0297ed17ad84087085e27a4adedcc4e8b3ef14770369f1665681cc507d"
+        },
+        {
+          "path": "fire-red-asr-large/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-fire-red-asr-large-zh_en-2025-02-16",
+          "remote": "tokens.txt",
+          "size": 71448,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "telespeech-ctc-zh",
+      "name": "TeleSpeech CTC 中文",
+      "category": "offline",
+      "arch": "telespeech_ctc",
+      "size_mb": 325.3,
+      "langs": [
+        "zh"
+      ],
+      "quality": 88,
+      "speed": 86,
+      "scores": {
+        "quality": 88,
+        "speed": 86,
+        "balanced": 87
+      },
+      "evidence": "中国电信开源模型，覆盖普通话与多地方言",
+      "desc": "中文含方言，电信开源、训练数据量大",
+      "notes": "对带口音普通话较友好",
+      "files": [
+        {
+          "path": "telespeech-ctc-zh/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-telespeech-ctc-int8-zh-2024-06-04",
+          "remote": "model.int8.onnx",
+          "size": 340990949,
+          "title": "模型主体",
+          "sha256": "2bf52b42c971696dc02a2db94c52c8fc75fab321ac4cf10b5a2d6863a73a33b3"
+        },
+        {
+          "path": "telespeech-ctc-zh/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-telespeech-ctc-int8-zh-2024-06-04",
+          "remote": "tokens.txt",
+          "size": 66642,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "dolphin-base",
+      "name": "Dolphin Base 多语种",
+      "category": "special",
+      "arch": "dolphin_ctc",
+      "size_mb": 99.4,
+      "langs": [
+        "multilingual-asian"
+      ],
+      "quality": 78,
+      "speed": 93,
+      "scores": {
+        "quality": 78,
+        "speed": 93,
+        "balanced": 85
+      },
+      "evidence": "DataoceanAI Dolphin：覆盖 40 种亚洲语言与方言",
+      "desc": "亚洲 40 语种，体积仅 99MB",
+      "notes": "小语种覆盖面广；单语精度不如专用模型",
+      "files": [
+        {
+          "path": "dolphin-base/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-dolphin-base-ctc-multi-lang-int8-2025-04-02",
+          "remote": "model.int8.onnx",
+          "size": 103729802,
+          "title": "模型主体",
+          "sha256": "a3aa46c97f3f60f135ff949793cb05fabe7a0b3c484dc2e3cc699d354ee11b76"
+        },
+        {
+          "path": "dolphin-base/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-dolphin-base-ctc-multi-lang-int8-2025-04-02",
+          "remote": "tokens.txt",
+          "size": 504662,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "omnilingual-300m",
+      "name": "Omnilingual ASR 300M",
+      "category": "special",
+      "arch": "omnilingual_asr_ctc",
+      "size_mb": 348.5,
+      "langs": [
+        "1600-languages"
+      ],
+      "quality": 76,
+      "speed": 84,
+      "scores": {
+        "quality": 76,
+        "speed": 84,
+        "balanced": 80
+      },
+      "evidence": "Meta Omnilingual ASR：官方标注支持 1600 种语言",
+      "desc": "1600 语种覆盖，几乎任何语言都能试",
+      "notes": "冷门语种唯一选择；常见语种精度不占优",
+      "files": [
+        {
+          "path": "omnilingual-300m/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12",
+          "remote": "model.int8.onnx",
+          "size": 365352120,
+          "title": "模型主体",
+          "sha256": "e7c4e54ee4c4c47829cc6667d5d00ed8ea7bef1dcfeef0fce766f77752a2726c"
+        },
+        {
+          "path": "omnilingual-300m/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12",
+          "remote": "tokens.txt",
+          "size": 86423,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "wenetspeech-yue",
+      "name": "WenetSpeech 粤语",
+      "category": "special",
+      "arch": "wenet_ctc",
+      "size_mb": 128.5,
+      "langs": [
+        "yue",
+        "zh",
+        "en"
+      ],
+      "quality": 85,
+      "speed": 90,
+      "scores": {
+        "quality": 85,
+        "speed": 90,
+        "balanced": 87
+      },
+      "evidence": "WenetSpeech-Yue 数据集训练，专门优化粤语",
+      "desc": "粤语专项，兼顾中英",
+      "notes": "粤语场景明显优于通用模型",
+      "files": [
+        {
+          "path": "wenetspeech-yue/model.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-wenetspeech-yue-u2pp-conformer-ctc-zh-en-cantonese-int8-2025-09-10",
+          "remote": "model.int8.onnx",
+          "size": 134698500,
+          "title": "模型主体",
+          "sha256": "201bfd9e12ec4ac9ee3b23c5e071d9fa2381a8b21df317e2e08a170d6f1f55d3"
+        },
+        {
+          "path": "wenetspeech-yue/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-wenetspeech-yue-u2pp-conformer-ctc-zh-en-cantonese-int8-2025-09-10",
+          "remote": "tokens.txt",
+          "size": 85361,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "streaming-paraformer",
+      "name": "流式 Paraformer 中英",
+      "category": "streaming",
+      "arch": "paraformer_online",
+      "required": true,
+      "size_mb": 226.2,
+      "langs": [
+        "zh",
+        "en"
+      ],
+      "quality": 84,
+      "speed": 92,
+      "scores": {
+        "quality": 84,
+        "speed": 92,
+        "balanced": 88
+      },
+      "evidence": "官方流式 Paraformer 基线；RTF 良好，适合边说边出字",
+      "desc": "边说边出字，中英双语，延迟低",
+      "notes": "流式模式必须 encoder + decoder 成对，缺一不可",
+      "files": [
+        {
+          "path": "streaming-paraformer/encoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-paraformer-bilingual-zh-en",
+          "remote": "encoder.int8.onnx",
+          "size": 165462184,
+          "title": "encoder",
+          "sha256": "81a70226a8934e6ed92aa1d4fc486b428b5398e2f2619ed4897b7294cab90e9a"
+        },
+        {
+          "path": "streaming-paraformer/decoder.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-paraformer-bilingual-zh-en",
+          "remote": "decoder.int8.onnx",
+          "size": 71664561,
+          "title": "decoder",
+          "sha256": "f3cca9f77bb9d93c8fcbfb63ae617b6b1ee96818df3aa3b151c40658fe38594f"
+        },
+        {
+          "path": "streaming-paraformer/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-streaming-paraformer-bilingual-zh-en",
+          "remote": "tokens.txt",
+          "size": 75756,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "streaming-zipformer-bilingual",
+      "name": "流式 Zipformer 中英",
+      "category": "streaming",
+      "arch": "transducer_online",
+      "size_mb": 189.1,
+      "langs": [
+        "zh",
+        "en"
+      ],
+      "quality": 88,
+      "speed": 88,
+      "scores": {
+        "quality": 88,
+        "speed": 88,
+        "balanced": 88
+      },
+      "evidence": "官方 streaming zipformer bilingual 基准；识别率优于同尺寸流式 Paraformer",
+      "desc": "流式中英，精度略高于流式 Paraformer",
+      "notes": "transducer 结构，需要 encoder/decoder/joiner 三个文件",
+      "files": [
+        {
+          "path": "streaming-zipformer-bilingual/encoder-epoch-99-avg-1.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
+          "remote": "encoder-epoch-99-avg-1.int8.onnx",
+          "size": 181895032,
+          "title": "encoder",
+          "sha256": "8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b"
+        },
+        {
+          "path": "streaming-zipformer-bilingual/decoder-epoch-99-avg-1.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
+          "remote": "decoder-epoch-99-avg-1.int8.onnx",
+          "size": 13091040,
+          "title": "decoder",
+          "sha256": "1a70c593d71e53f023f5f55b0b4cfff5055abb786ee3992e5f63dc2e273cc4fa"
+        },
+        {
+          "path": "streaming-zipformer-bilingual/joiner-epoch-99-avg-1.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
+          "remote": "joiner-epoch-99-avg-1.int8.onnx",
+          "size": 3228404,
+          "title": "joiner",
+          "sha256": "1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0"
+        },
+        {
+          "path": "streaming-zipformer-bilingual/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
+          "remote": "tokens.txt",
+          "size": 56317,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "streaming-zipformer-zh-14m",
+      "name": "流式 Zipformer 中文 14M",
+      "category": "streaming",
+      "arch": "transducer_online",
+      "size_mb": 24.2,
+      "langs": [
+        "zh"
+      ],
+      "quality": 72,
+      "speed": 98,
+      "scores": {
+        "quality": 72,
+        "speed": 98,
+        "balanced": 85
+      },
+      "evidence": "官方 14M 超小流式模型；参数量极小，CPU 上几乎零延迟",
+      "desc": "仅 27MB，极速流式，精度一般",
+      "notes": "适合低配机器；准确率明显低于大模型",
+      "files": [
+        {
+          "path": "streaming-zipformer-zh-14m/encoder-epoch-99-avg-1.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+          "remote": "encoder-epoch-99-avg-1.int8.onnx",
+          "size": 21621684,
+          "title": "encoder",
+          "sha256": "1c556ea57cec304e55ec4b72e52c1cc098bb01476ed7d90f3de939fe126487b1"
+        },
+        {
+          "path": "streaming-zipformer-zh-14m/decoder-epoch-99-avg-1.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+          "remote": "decoder-epoch-99-avg-1.int8.onnx",
+          "size": 1888682,
+          "title": "decoder",
+          "sha256": "22f123bb8cba9b38974b3df18a3f45e7081f4985ebb2e075d9f21f618c468bbf"
+        },
+        {
+          "path": "streaming-zipformer-zh-14m/joiner-epoch-99-avg-1.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+          "remote": "joiner-epoch-99-avg-1.int8.onnx",
+          "size": 1795562,
+          "title": "joiner",
+          "sha256": "a7cf9d82757bdcf786059454495a9ca95e4bd7347f72473fc08d794475c36169"
+        },
+        {
+          "path": "streaming-zipformer-zh-14m/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+          "remote": "tokens.txt",
+          "size": 48697,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "streaming-zipformer-en",
+      "name": "流式 Zipformer 英文",
+      "category": "streaming",
+      "arch": "transducer_online",
+      "size_mb": 69.3,
+      "langs": [
+        "en"
+      ],
+      "quality": 90,
+      "speed": 90,
+      "scores": {
+        "quality": 90,
+        "speed": 90,
+        "balanced": 90
+      },
+      "evidence": "官方 streaming zipformer en 基准；英文流式首选",
+      "desc": "英文流式精度高，延迟低",
+      "notes": "纯英文；提供 left-64 与 left-128 两种 chunk 配置",
+      "files": [
+        {
+          "path": "streaming-zipformer-en/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+          "remote": "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+          "size": 71083163,
+          "title": "encoder",
+          "sha256": "563fde436d16cf7607cf408cd6b30909819d03162652ef389c2450ced3f45ac1"
+        },
+        {
+          "path": "streaming-zipformer-en/decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+          "remote": "decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+          "size": 1307236,
+          "title": "decoder",
+          "sha256": "98da299f471e38bb4e1a8df579b8cc9122d6039576a77e357b3c60f17dd83b02"
+        },
+        {
+          "path": "streaming-zipformer-en/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+          "remote": "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+          "size": 259335,
+          "title": "joiner",
+          "sha256": "d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297"
+        },
+        {
+          "path": "streaming-zipformer-en/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+          "remote": "tokens.txt",
+          "size": 5048,
+          "title": "词表"
+        }
+      ]
+    },
+    {
+      "id": "streaming-zipformer-en-left64",
+      "name": "流式 Zipformer 英文（低延迟）",
+      "category": "streaming",
+      "arch": "transducer_online",
+      "size_mb": 69.3,
+      "langs": [
+        "en"
+      ],
+      "quality": 87,
+      "speed": 93,
+      "scores": {
+        "quality": 87,
+        "speed": 93,
+        "balanced": 90
+      },
+      "evidence": "同仓库 left-64 配置；chunk 更小，首字延迟更低",
+      "desc": "英文流式低延迟版，出字更快",
+      "notes": "left-64 上下文更短，精度略低于 left-128",
+      "files": [
+        {
+          "path": "streaming-zipformer-en-left64/encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+          "remote": "encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx",
+          "size": 71082637,
+          "title": "encoder",
+          "sha256": "0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187"
+        },
+        {
+          "path": "streaming-zipformer-en-left64/decoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+          "remote": "decoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx",
+          "size": 1307236,
+          "title": "decoder",
+          "sha256": "98da299f471e38bb4e1a8df579b8cc9122d6039576a77e357b3c60f17dd83b02"
+        },
+        {
+          "path": "streaming-zipformer-en-left64/joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+          "remote": "joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx",
+          "size": 259335,
+          "title": "joiner",
+          "sha256": "d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297"
+        },
+        {
+          "path": "streaming-zipformer-en-left64/tokens.txt",
+          "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+          "remote": "tokens.txt",
+          "size": 5048,
+          "title": "词表"
+        }
+      ]
+    }
+  ]
+}
