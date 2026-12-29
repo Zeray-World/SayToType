@@ -265,7 +265,8 @@ class HomePage(tk.Frame):
                             self._ui(lambda t="%s：%s" % (p, info["message"]):
                                      self.log(t, "err"))
             except Exception as e:
-                self._ui(lambda: self.log("下载异常：%s" % e, "err"))
+                # 默认参数绑定异常值：except 退出后 e 会被 Python 清除，延迟执行再引用会 NameError
+                self._ui(lambda e=e: self.log("下载异常：%s" % e, "err"))
             finally:
                 self._ui(self._done)
 

@@ -7,6 +7,25 @@ from __future__ import annotations
 import time
 
 
+def press_backspace(count: int) -> bool:
+    """模拟 Backspace 删除光标前 count 个字符，供流式识别纠错撤掉旧文本。"""
+    try:
+        count = int(count)
+    except Exception:
+        return False
+    if count <= 0:
+        return True
+    try:
+        from pynput import keyboard
+        ctrl = keyboard.Controller()
+        for _ in range(count):
+            ctrl.press(keyboard.Key.backspace)
+            ctrl.release(keyboard.Key.backspace)
+        return True
+    except Exception:
+        return False
+
+
 def make_injector(cfg: dict):
     """
     返回一个 inject(text) 函数。
@@ -53,12 +72,17 @@ def make_injector(cfg: dict):
             def restore():
                 time.sleep(0.35)
                 try:
+                    # 仅当剪贴板仍是本次写入的识别文字时才还原；
+                    # 用户中途又复制了新内容时保留新内容，不覆盖回去。
+                    if pyperclip.paste() != text:
+                        return
                     pyperclip.copy(saved)
                 except Exception:
                     pass
             import threading
             threading.Thread(target=restore, daemon=True).start()
 
+    inject.backspace = press_backspace
     return inject
 
 
