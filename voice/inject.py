@@ -4,7 +4,105 @@
 
 from __future__ import annotations
 
+import ctypes
+import sys
 import time
+
+
+def _win_clipboard_snapshot():
+    """备份 Windows 剪贴板中基于 HGLOBAL 的全部格式（文本、图片 DIB/PNG、文件列表等）。"""
+    if sys.platform != "win32":
+        return None
+    try:
+        from ctypes import wintypes
+        u32 = ctypes.windll.user32
+        k32 = ctypes.windll.kernel32
+        k32.GlobalSize.argtypes = [wintypes.HGLOBAL]
+        k32.GlobalSize.restype = ctypes.c_size_t
+        k32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+        k32.GlobalLock.restype = wintypes.LPVOID
+        k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+        k32.GlobalUnlock.restype = wintypes.BOOL
+        u32.OpenClipboard.argtypes = [wintypes.HWND]
+        u32.OpenClipboard.restype = wintypes.BOOL
+        u32.CloseClipboard.restype = wintypes.BOOL
+        u32.EnumClipboardFormats.argtypes = [wintypes.UINT]
+        u32.EnumClipboardFormats.restype = wintypes.UINT
+        u32.GetClipboardData.argtypes = [wintypes.UINT]
+        u32.GetClipboardData.restype = wintypes.HANDLE
+
+        if not u32.OpenClipboard(None):
+            return None
+        try:
+            items = []
+            fmt = 0
+            while True:
+                fmt = u32.EnumClipboardFormats(fmt)
+                if not fmt:
+                    break
+                h = u32.GetClipboardData(fmt)
+                if not h:
+                    continue
+                size = k32.GlobalSize(h)
+                if not size:
+                    continue  # 非 HGLOBAL 句柄（如纯 CF_BITMAP）跳过
+                ptr = k32.GlobalLock(h)
+                if not ptr:
+                    continue
+                try:
+                    items.append((int(fmt), ctypes.string_at(ptr, size)))
+                finally:
+                    k32.GlobalUnlock(h)
+            return items
+        finally:
+            u32.CloseClipboard()
+    except Exception:
+        return None
+
+
+def _win_clipboard_restore(items) -> bool:
+    """把快照中的各剪贴板格式写回剪贴板；成功后 HGLOBAL 所有权移交系统。"""
+    if sys.platform != "win32" or items is None:
+        return False
+    try:
+        from ctypes import wintypes
+        u32 = ctypes.windll.user32
+        k32 = ctypes.windll.kernel32
+        k32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+        k32.GlobalAlloc.restype = wintypes.HGLOBAL
+        k32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+        k32.GlobalLock.restype = wintypes.LPVOID
+        k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+        k32.GlobalUnlock.restype = wintypes.BOOL
+        k32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+        k32.GlobalFree.restype = wintypes.HGLOBAL
+        u32.OpenClipboard.argtypes = [wintypes.HWND]
+        u32.OpenClipboard.restype = wintypes.BOOL
+        u32.EmptyClipboard.restype = wintypes.BOOL
+        u32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+        u32.SetClipboardData.restype = wintypes.HANDLE
+        u32.CloseClipboard.restype = wintypes.BOOL
+
+        if not u32.OpenClipboard(None):
+            return False
+        try:
+            u32.EmptyClipboard()
+            for fmt, data in items:
+                hmem = k32.GlobalAlloc(0x0042, max(1, len(data)))  # GMEM_MOVEABLE|GMEM_ZEROINIT
+                if not hmem:
+                    continue
+                ptr = k32.GlobalLock(hmem)
+                if ptr:
+                    if data:
+                        ctypes.memmove(ptr, data, len(data))
+                    k32.GlobalUnlock(hmem)
+                if not u32.SetClipboardData(fmt, hmem):
+                    k32.GlobalFree(hmem)
+            return True
+        finally:
+            u32.CloseClipboard()
+    except Exception:
+        return False
 
 
 def press_backspace(count: int) -> bool:
@@ -41,7 +139,9 @@ def make_injector(cfg: dict):
         if not text:
             return
         saved = None
+        saved_clip = None
         if cfg.get("restore_clipboard", True):
+            saved_clip = _win_clipboard_snapshot()
             try:
                 saved = pyperclip.paste()
             except Exception:
@@ -68,7 +168,7 @@ def make_injector(cfg: dict):
                     ctrl.type(ch)
             except Exception:
                 pass
-        if saved is not None:
+        if saved_clip is not None or saved is not None:
             def restore():
                 time.sleep(0.35)
                 try:
@@ -76,7 +176,10 @@ def make_injector(cfg: dict):
                     # 用户中途又复制了新内容时保留新内容，不覆盖回去。
                     if pyperclip.paste() != text:
                         return
-                    pyperclip.copy(saved)
+                    if saved_clip is not None and _win_clipboard_restore(saved_clip):
+                        return
+                    if saved is not None:
+                        pyperclip.copy(saved)
                 except Exception:
                     pass
             import threading

@@ -242,6 +242,8 @@ class Hotkey:
                 if self.key_down and (time.time() - (self.key_pressed_at or 0)) > 0.05:
                     self.key_down = False
                     self.key_pressed_at = 0
+                    if self.cfg.get("trigger_mode", "hold") == "hold" and self.engine.recording:
+                        self.engine.end_record()
 
         self.listener = keyboard.Listener(on_press=on_press, on_release=on_release)
         self.listener.daemon = True

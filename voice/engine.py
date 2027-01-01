@@ -331,11 +331,23 @@ class VoiceEngine:
         self.recording = True
         self.ev.on_state("rec")
         self.ev.on_log("开始录音（音频流%s）" % ("正常" if alive else "已重开"))
+        try:
+            from . import audio
+            audio.play_sound("press", self.cfg)
+        except Exception:
+            pass
         if self._mode_is_stream():
             self._begin_stream()
 
     def end_record(self, duration=0.0):
+        was_recording = self.recording
         self.recording = False
+        if was_recording:
+            try:
+                from . import audio
+                audio.play_sound("release", self.cfg)
+            except Exception:
+                pass
         if not self.frames:
             self.ev.on_log("录音结束，但没有收到音频（%.2f 秒，流%s，状态：%s）"
                            % (duration,
@@ -382,6 +394,12 @@ class VoiceEngine:
     #  识别
     # ══════════════════════════════════════════════════
     def start_worker(self):
+        # 停止引擎后重新启动会复用同一实例：复位退出标志并重建队列，
+        # 避免旧 shutdown 留下的 None 哨兵或 shutting_down=True 让新线程直接退出。
+        self.shutting_down = False
+        self.task_queue = queue.Queue()
+        self.busy = False
+
         def loop():
             # 用哨兵 + shutting_down 双条件退出：
             # 原来的 while True 在 shutdown 之后仍阻塞在 get() 上，
@@ -521,6 +539,7 @@ class VoiceEngine:
         正常延长只补差异；模型纠正前文时先 Backspace 撤掉光标后错误片段，再输入新差异。
         注意在 stream_lock 外做键盘/粘贴，避免长延时阻塞其它读状态的线程。
         """
+        cur = self.apply_hotwords(cur)
         if not cur:
             return
         with self.stream_lock:
