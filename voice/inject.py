@@ -82,23 +82,37 @@ def _win_clipboard_restore(items) -> bool:
         u32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
         u32.SetClipboardData.restype = wintypes.HANDLE
         u32.CloseClipboard.restype = wintypes.BOOL
+        u32.GetForegroundWindow.restype = wintypes.HWND
 
-        if not u32.OpenClipboard(None):
+        # 优先写入 CF_UNICODETEXT(13)，保证核心纯文本先落进剪贴板；
+        # 使用真实窗口句柄打开剪贴板，避免 OpenClipboard(NULL) 下所有权丢失导致写回失败。
+        fg_hwnd = u32.GetForegroundWindow()
+        ordered = sorted(items, key=lambda x: 0 if x[0] == 13 else 1)
+        all_ok = True
+        if not u32.OpenClipboard(fg_hwnd if fg_hwnd else None):
             return False
         try:
-            u32.EmptyClipboard()
-            for fmt, data in items:
+            if not u32.EmptyClipboard():
+                return False
+            for fmt, data in ordered:
                 hmem = k32.GlobalAlloc(0x0042, max(1, len(data)))  # GMEM_MOVEABLE|GMEM_ZEROINIT
                 if not hmem:
+                    all_ok = False
                     continue
                 ptr = k32.GlobalLock(hmem)
-                if ptr:
-                    if data:
-                        ctypes.memmove(ptr, data, len(data))
-                    k32.GlobalUnlock(hmem)
-                if not u32.SetClipboardData(fmt, hmem):
+                if not ptr:
                     k32.GlobalFree(hmem)
-            return True
+                    all_ok = False
+                    continue
+                if data:
+                    ctypes.memmove(ptr, data, len(data))
+                k32.GlobalUnlock(hmem)
+                if not u32.SetClipboardData(fmt, hmem):
+                    # SetClipboardData 失败时不接管内存所有权，必须自己释放并标记失败
+                    k32.GlobalFree(hmem)
+                    all_ok = False
+            # 有任何格式写回失败则返回 False，让调用方退回 pyperclip 纯文本兜底恢复
+            return all_ok
         finally:
             u32.CloseClipboard()
     except Exception:

@@ -230,7 +230,8 @@ class Hotkey:
                     self.engine.begin_record()
 
         def on_release(key):
-            # 任何键松开都尝试复位：漏帧时 stop_key 的 release 可能永远收不到
+            # 按住说话只有松开热键本身才结束录音；松开其他键不能提前截断。
+            # 极端情况下 stop_key 松开漏帧时，由 on_press 的 HOLD_MAX_SEC 超时机制复位兜底。
             if norm(key) == self._stop_key:
                 if self.key_down:
                     self.key_down = False
@@ -238,12 +239,6 @@ class Hotkey:
                     if self.cfg.get("trigger_mode", "hold") == "hold":
                         if self.engine.recording:
                             self.engine.end_record()
-            else:
-                if self.key_down and (time.time() - (self.key_pressed_at or 0)) > 0.05:
-                    self.key_down = False
-                    self.key_pressed_at = 0
-                    if self.cfg.get("trigger_mode", "hold") == "hold" and self.engine.recording:
-                        self.engine.end_record()
 
         self.listener = keyboard.Listener(on_press=on_press, on_release=on_release)
         self.listener.daemon = True
